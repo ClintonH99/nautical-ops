@@ -7,6 +7,8 @@ import tripsService from '../../src/services/trips';
 import yardJobsService from '../../src/services/yardJobs';
 import crewLeaveService from '../../src/services/crewLeave';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+let mockAccessMode = 'paid';
+jest.mock('../../src/hooks/useAccessMode', () => ({ useAccessMode: () => ({ mode: mockAccessMode }) }));
 let mockCrewWelcomeStatus = 'ineligible';
 jest.mock('../../src/hooks/useCrewInviteWelcome', () => ({
   useCrewInviteWelcome: () => ({ status: mockCrewWelcomeStatus, retry: jest.fn() }),
@@ -15,6 +17,7 @@ let mockUser = { id: 'crew', role: 'CREW', vesselId: 'vessel' };
 const mockColorsLoad = jest.fn();
 const mockCalendarProps = jest.fn();
 beforeEach(() => {
+  mockAccessMode = 'paid';
   mockCrewWelcomeStatus = 'ineligible';
   mockUser = { id: 'crew', role: 'CREW', vesselId: 'vessel' };
 });
@@ -59,7 +62,7 @@ jest.mock('../../src/services/vessel', () => ({
 }));
 jest.mock('../../src/services/trips', () => ({
   __esModule: true,
-  default: { getTripsByVessel: jest.fn() },
+  default: { getTripsByVessel: jest.fn(), subscribe: () => () => {} },
 }));
 jest.mock('../../src/services/yardJobs', () => ({
   __esModule: true,
@@ -181,4 +184,16 @@ it('offers no invite button while access is still being confirmed', async () => 
   expect(ui.getByText('Confirming your vessel access')).toBeTruthy();
   expect(ui.queryByText('Congratulations!')).toBeNull();
   expect(ui.queryByText('View Invite Code')).toBeNull();
+});
+
+it('takes a free captain straight from the welcome board to the invite code', async () => {
+  mockAccessMode = 'free';
+  mockUser = { id: 'free-captain', role: 'CAPTAIN_MOV', vesselId: 'free-vessel' };
+  const navigation = { navigate: jest.fn() };
+  const ui = render(<HomeScreen navigation={navigation} route={{ params: { crewInvite: 'ready' } }} />);
+  await act(async () => {});
+  expect(ui.queryByText('See Plans')).toBeNull();
+  expect(ui.queryByText(/free trial/i)).toBeNull();
+  await act(async () => fireEvent.press(ui.getByRole('button', { name: 'View Invite Code' })));
+  expect(navigation.navigate).toHaveBeenCalledWith('VesselSettings', { section: 'invite-code' });
 });

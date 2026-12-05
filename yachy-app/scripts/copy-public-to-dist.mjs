@@ -16,6 +16,8 @@ const publicDir = path.join(appRoot, 'public');
 const distDir = process.env.OFFLINE_TEST_DIST_DIR || path.join(appRoot, 'dist');
 
 const FILES = [
+  'access-mode.js',
+  'access-mode.css',
   'landing.html',
   'landing.css',
   'landing.js',

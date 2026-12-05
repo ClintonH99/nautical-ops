@@ -22,6 +22,13 @@ describe('web page addresses', () => {
       expect(getPathFromState(state, config.config)).toBe('/vessel-access');
     }
   });
+  it.each(['/app', '/captain-welcome'] as const)('returns old plans links to %s in Free Mode', (path) => {
+    const config = createWebLinkingConfig(true, false, false, path);
+    for (const old of ['/vessel-plans?promo=old', '/VesselPlans', '/vessel-access']) {
+      const state = config.getStateFromPath(old, config.config)!;
+      expect(getPathFromState(state, config.config)).toBe(path);
+    }
+  });
   const linking = createWebLinkingConfig(true);
   const parse = (path: string) => linking.getStateFromPath(path, linking.config)!;
   it.each(['/maintenance/log', '/safety/equipment', '/settings/profile', '/logs/fuel'])(

@@ -1,0 +1,3 @@
+html:not([data-access-mode="paid"]) [data-paid],
+html:not([data-access-mode="free"]) [data-free],
+html[data-access-mode="paid"] [data-mode-fallback] { display: none !important; }

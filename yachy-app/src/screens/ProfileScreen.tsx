@@ -3,6 +3,7 @@
  * View and edit user profile (photo, name, position, department)
  */
 
+import { useAccessMode } from '../hooks/useAccessMode';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -32,6 +33,7 @@ import { canCreateNewVessel } from '../utils/access';
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
 export const ProfileScreen = ({ navigation }: any) => {
+  const { mode } = useAccessMode();
   const { user, setUser } = useAuthStore();
   const isCaptain = user?.role === 'CAPTAIN_MOV';
   const showCreateVessel = canCreateNewVessel(user);
@@ -763,7 +765,7 @@ export const ProfileScreen = ({ navigation }: any) => {
                       <Text
                         style={[styles.settingsDescription, { color: themeColors.textSecondary }]}
                       >
-                        Cancel the subscription and remove all crew
+                        {mode === 'paid' ? 'Cancel the subscription and remove all crew' : 'Remove this vessel and its crew assignments'}
                       </Text>
                     </View>
                   </View>

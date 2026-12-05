@@ -114,7 +114,11 @@ export async function processBillingEmails({
         status = 'replaced';
         delay = 365 * 86400000;
       } else {
-        const messages = billingMessages({ ...evidence, now: now() });
+        const mode = await checked(admin.rpc('get_access_mode'));
+        if (mode !== 'paid' && mode !== 'free') throw new Error('Access mode unavailable');
+        const messages = billingMessages({ ...evidence, now: now() }).filter(
+          (item) => mode === 'paid' || item.kind === 'paid'
+        );
         for (const item of messages) {
           await checked(
             admin.from('billing_email_deliveries').upsert(

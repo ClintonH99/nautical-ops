@@ -126,7 +126,8 @@ const PAYMENT_RESTRICTED_PATHS = {
 export const createWebLinkingConfig = (
   isAuthenticated: boolean,
   captainPaymentRequired = false,
-  crewPaymentRequired = false
+  crewPaymentRequired = false,
+  freeDestination?: '/app' | '/captain-welcome'
 ) => {
   const screens: Record<string, any> = !isAuthenticated
     ? AUTH_SCREEN_PATHS
@@ -143,6 +144,11 @@ export const createWebLinkingConfig = (
       const [pathname, ...query] = String(path || '').split('?');
       const cleanedPath = pathname.replace(/^\/+|\/+$/g, '');
       const suffix = query.length ? `?${query.join('?')}` : '';
+
+      if (freeDestination && isAuthenticated && !crewPaymentRequired && !captainPaymentRequired &&
+          ['vessel-plans', 'VesselPlans', 'vessel-access', 'VesselAccess'].includes(cleanedPath)) {
+        return getStateFromPath(freeDestination, options);
+      }
 
       // Logged out: root should always resolve to /login
       if (!isAuthenticated && (cleanedPath === '' || cleanedPath === 'welcome')) {

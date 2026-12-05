@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Pricing — Nautical Ops</title>
-<meta name="description" content="Simple, transparent pricing for every crew size. Start free for 30 days."/>
+<title>Nautical Ops</title>
+<meta name="description" content="Vessel access information for Nautical Ops."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet"/>
@@ -98,8 +98,12 @@ footer{background:var(--navy);border-top:1px solid rgba(255,255,255,.08);padding
 @media(max-width:768px){.nav,.hero,.billing-wrap,.pricing-wrap,.included-wrap,.disclosure-wrap,.cta-wrap,footer{padding-left:24px;padding-right:24px;}.pricing-grid{grid-template-columns:1fr;}.included-grid{grid-template-columns:1fr 1fr;}.billing-toggle{flex-wrap:wrap;justify-content:center;}}
 @media(max-width:480px){.included-grid{grid-template-columns:1fr;}.billing-tab{padding:8px 14px;font-size:12px;}}
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/access-mode.css"/>
+    <script src="/access-mode.js" defer></script>
+  </head>
+<body data-commercial-page="pricing">
+    <p data-mode-fallback><a href="/app">Return to Nautical Ops</a></p>
+    <div data-paid>
 
 <nav class="nav">
   <a href="/" class="nav-logo">
@@ -249,5 +253,6 @@ footer{background:var(--navy);border-top:1px solid rgba(255,255,255,.08);padding
 </footer>
 
 <script src="/pricing.js" defer></script>
-</body>
+</div>
+  </body>
 </html>

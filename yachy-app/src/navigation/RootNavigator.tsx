@@ -25,6 +25,8 @@ import {
 import { PostHogProvider } from 'posthog-react-native';
 import { posthog } from '../config/posthog';
 import { createWebLinkingConfig } from './webLinking';
+import { AccessModeProvider, useAccessMode } from '../hooks/useAccessMode';
+import { Button } from '../components';
 import { VesselAccessScreen } from '../screens/VesselAccessScreen';
 import { ManageDevicesScreen } from '../screens/ManageDevicesScreen';
 import { LostDeviceScreen } from '../screens/LostDeviceScreen';
@@ -154,7 +156,36 @@ const Stack = createNativeStackNavigator();
 
 // ROUTING RULE: Users with an account AND assigned to a vessel always go to Home (MainTabs).
 // CaptainWelcome (create vessel) is ONLY for captains who have no vessel yet.
-export const RootNavigator = () => {
+// Keep the historical route registered for bookmarks. Its billing component
+// mounts only after the server confirms Paid Mode.
+function CommercialRoute(props: any) {
+  const { mode, refresh } = useAccessMode();
+  const { user, captainPaymentRequired, crewPaymentRequired } = useAuthStore();
+  const restricted = captainPaymentRequired || crewPaymentRequired;
+  const destination = user?.role === 'CAPTAIN_MOV' && !user.vesselId ? 'CaptainWelcome' : 'MainTabs';
+  useEffect(() => {
+    if (mode === 'free' && !restricted) {
+      props.navigation.reset({ index: 0, routes: [{ name: destination }] });
+    }
+  }, [mode, restricted, destination, props.navigation]);
+  if (mode === 'paid') {
+    return props.route.name === 'VesselAccess' ? <VesselAccessScreen /> : <VesselPlansScreen {...props} />;
+  }
+  return <View style={styles.loadingContainer}>
+    <Text>{mode === 'free' ? 'Checking vessel access…' : 'Connect to check vessel access.'}</Text>
+    {mode === 'unknown' && <Button title="Retry" onPress={refresh} />}
+    {!restricted && <Button title="Continue" onPress={() => props.navigation.reset({
+      index: 0, routes: [{ name: destination }],
+    })} />}
+  </View>;
+}
+
+export const RootNavigator = () => (
+  <AccessModeProvider><AppNavigator /></AccessModeProvider>
+);
+
+const AppNavigator = () => {
+  const { mode } = useAccessMode();
   const {
     isAuthenticated,
     isLoading,
@@ -756,7 +787,8 @@ export const RootNavigator = () => {
 
   const webLinking =
     Platform.OS === 'web'
-      ? createWebLinkingConfig(isAuthenticated, captainPaymentRequired, crewPaymentRequired)
+      ? createWebLinkingConfig(isAuthenticated, captainPaymentRequired, crewPaymentRequired,
+          mode === 'free' ? (isCaptain && !hasVessel ? '/captain-welcome' : '/app') : undefined)
       : undefined;
 
   return (
@@ -878,14 +910,14 @@ export const RootNavigator = () => {
           ) : crewPaymentRequired ? (
             <Stack.Screen
               name="VesselAccess"
-              component={VesselAccessScreen}
+              component={CommercialRoute}
               options={{ headerShown: false }}
             />
           ) : captainPaymentRequired ? (
             <>
               <Stack.Screen
                 name="VesselPlans"
-                component={VesselPlansScreen}
+                component={CommercialRoute}
                 initialParams={{ paymentRestricted: true }}
                 options={{ headerShown: false }}
               />
@@ -952,7 +984,7 @@ export const RootNavigator = () => {
               />
               <Stack.Screen
                 name="VesselPlans"
-                component={VesselPlansScreen}
+                component={CommercialRoute}
                 options={{
                   title: 'Vessel Plans',
                   headerShown: false,

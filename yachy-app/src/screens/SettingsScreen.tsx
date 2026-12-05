@@ -1,3 +1,4 @@
+import { useAccessMode } from '../hooks/useAccessMode';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { allowOnlineAction, isOfflineConnection } from '../offline/onlineActions';
 import { supportsOfflineRoute } from '../offline/routes';
@@ -51,6 +52,7 @@ type SettingsSection = {
 };
 
 export const SettingsScreen = ({ navigation }: any) => {
+  const { mode } = useAccessMode();
   const { user, logout, setUser } = useAuthStore();
   const openPage = (name: string) => {
     if (supportsOfflineRoute(name, '') || allowOnlineAction('Opening this page'))
@@ -163,13 +165,13 @@ export const SettingsScreen = ({ navigation }: any) => {
           {
             title: 'Vessel Management',
             items: [
-              {
-                icon: 'card-outline',
+              ...(mode === 'paid' ? [{
+                icon: 'card-outline' as const,
                 label: 'Vessel Plans',
                 description: 'Subscription plans and payment options',
                 onPress: () => openPage('VesselPlans'),
                 disabled: false,
-              },
+              }] : []),
               {
                 icon: 'boat-outline',
                 label: 'Vessel Settings',

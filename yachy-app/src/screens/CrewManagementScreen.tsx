@@ -1,3 +1,4 @@
+import { useAccessMode } from '../hooks/useAccessMode';
 import { QuietRefreshControl as RefreshControl } from '../components/QuietRefreshControl';
 import { useScreenState, useScreenLoading } from '../hooks/useScreenState';
 /**
@@ -20,6 +21,7 @@ import { LoadingSpinner, PageHeader } from '../components';
 import { canAccessVesselManagement, isMasterOfVessel } from '../utils/access';
 
 export const CrewManagementScreen = ({ navigation }: any) => {
+  const { mode } = useAccessMode();
   const themeColors = useThemeColors();
   const { user: currentUser } = useAuthStore();
   const [crew, setCrew] = useScreenState<User[]>('crew', []);
@@ -353,7 +355,7 @@ export const CrewManagementScreen = ({ navigation }: any) => {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      {needsUpgrade && (
+      {mode === 'paid' && needsUpgrade && (
         <TouchableOpacity
           style={[
             styles.upgradeBanner,

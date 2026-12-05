@@ -3,6 +3,7 @@
  * Allows first-time users to create their vessel and get an invite code
  */
 
+import { useAccessMode } from '../hooks/useAccessMode';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -31,6 +32,7 @@ import { usePostHog } from 'posthog-react-native';
 const ACCENT_GOLD = '#c9a227';
 
 export const CreateVesselScreen = ({ navigation }: any) => {
+  const { mode } = useAccessMode();
   const themeColors = useThemeColors();
   const isAuthenticated = useAuthStore((s) => !!s.user);
   const user = useAuthStore((s) => s.user);
@@ -142,6 +144,7 @@ export const CreateVesselScreen = ({ navigation }: any) => {
             ]}
           >
             <Text style={[styles.instructionsTitle, { color: COLORS.primary }]}>Next Steps</Text>
+            {mode === 'paid' ? <>
             <Text style={[styles.instructionText, { color: COLORS.primary }]}>
               1. Open Settings and go to Vessel Plans to select a plan
             </Text>
@@ -154,6 +157,9 @@ export const CreateVesselScreen = ({ navigation }: any) => {
             <Text style={[styles.instructionText, { color: COLORS.primary }]}>
               Invite Code is accessible in the settings menu.
             </Text>
+            </> : <Text style={[styles.instructionText, { color: COLORS.primary }]}>
+              {mode === 'free' ? 'Open Vessel Settings and share the invite code with your crew.' : 'Continue to Home to open your vessel.'}
+            </Text>}
           </View>
 
           <View style={styles.actions}>
@@ -249,11 +255,11 @@ export const CreateVesselScreen = ({ navigation }: any) => {
               ]}
             >
               <Text style={[styles.infoText, { color: themeColors.textSecondary }]}>
-                Invite code unlocked after subscription payment
+                {mode === 'paid' ? 'Invite code unlocked after subscription payment' : 'Create your vessel to get started.'}
               </Text>
-              <Text style={[styles.infoText, { color: themeColors.textSecondary }]}>
+              {mode === 'paid' && <Text style={[styles.infoText, { color: themeColors.textSecondary }]}>
                 Crew capacity depends on your selected plan
-              </Text>
+              </Text>}
             </View>
 
             <Button

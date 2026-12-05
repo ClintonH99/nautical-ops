@@ -3,6 +3,7 @@
  * Captain/MOV can manage vessel name, subscription plans, and invite code.
  */
 
+import { useAccessMode } from '../hooks/useAccessMode';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -37,6 +38,7 @@ import { usePostHog } from 'posthog-react-native';
 const DEFAULT_VESSEL_BANNER = require('../../assets/default-vessel-banner.png');
 
 export const VesselSettingsScreen = ({ navigation, route }: any) => {
+  const { mode } = useAccessMode();
   const scroll = useRef<ScrollView>(null);
   const inviteOffset = useRef<number | null>(null);
   const scrollToInvite = useCallback(() => {
@@ -114,7 +116,7 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
         return;
       }
       refetchSubscription();
-    }, [user, navigation, refetchSubscription])
+    }, [user, navigation, mode, refetchSubscription])
   );
 
   const handleSaveName = async () => {
@@ -307,7 +309,7 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
       >
         <View style={styles.content}>
           {/* Subscription / Vessel Plans Link */}
-          <View style={styles.section}>
+          {mode === 'paid' && <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: themeColors.textSecondary }]}>
               Subscription
             </Text>
@@ -371,7 +373,7 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
                 style={styles.planButton}
               />
             </View>
-          </View>
+          </View>}
 
           {/* Vessel Photo Section */}
           <View style={styles.section}>
@@ -561,7 +563,9 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
               Invite Code
             </Text>
 
-            {canInviteCrew && !crewLimitReached ? (
+            {mode !== 'paid' && subscriptionAccessState !== 'free' ? (
+              <Text style={{ color: themeColors.textSecondary }}>Connect to verify access to your invite code.</Text>
+            ) : canInviteCrew && !crewLimitReached ? (
               <>
                 <View
                   style={[

@@ -457,6 +457,8 @@ try {
       if (!valid) return json({ error: "Invalid synthetic login" }, 401);
       return json(issueSession());
     }
+    if (path === "/rest/v1/rpc/get_access_mode") return json("paid");
+    if (path === "/api/access-mode") return json({ mode: "paid" });
     const api = /^\/(auth|rest|functions)\//.test(path);
     const supplied = (req.headers.authorization || "").replace(/^Bearer /, "");
     if (api && (issuedTokens.get(supplied) || 0) <= Date.now() / 1000)

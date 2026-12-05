@@ -6,6 +6,8 @@ const sub = "sub_" + "a".repeat(26),
   customer = "ctm_" + "a".repeat(26);
 const now = Date.parse("2026-11-03T12:00:00Z");
 function harness() {
+  const transactions = [];
+  let accessMode = "paid";
   const prices = {};
   let n = 0;
   for (const tier of ["1_5", "6_10", "11_15", "16_25", "26_40", "40_plus"]) {
@@ -72,7 +74,7 @@ function harness() {
     hasMore = false,
     calls = [];
   const admin = {
-    rpc: async () => ({ data: [{ ...job }], error: null }),
+    rpc: async (name) => ({ data: name === "get_access_mode" ? accessMode : [{ ...job }], error: null }),
     from(table) {
       let action = "select",
         values,
@@ -153,7 +155,7 @@ function harness() {
       return Response.json({ data: subscription });
     if (url.includes("/transactions?"))
       return Response.json({
-        data: [],
+        data: transactions,
         meta: { pagination: { has_more: hasMore } },
       });
     assert.fail("Unexpected network destination");
@@ -170,6 +172,8 @@ function harness() {
     subscription,
     calls,
     run: () => processBillingEmails({ admin, getEnv, fetcher, now: () => now }),
+    transactions,
+    setMode: (mode) => { accessMode = mode; },
     rejectEmail: () => (rejectEmail = true),
     rejectAccepted: () => (rejectAccepted = true),
     hasMore: () => (hasMore = true),
@@ -233,4 +237,28 @@ test("recipient email change does not redirect an earlier queued message", async
   await h.run();
   assert.equal(h.calls.filter((c) => c.url.includes("resend")).length, 1);
   assert.equal(h.state.billing_email_deliveries[0].status, "review");
+});
+
+test("free mode holds a queued trial email and does not send a new trial prompt", async () => {
+  const h = harness();
+  h.rejectEmail();
+  await h.run();
+  h.setMode("free");
+  await h.run();
+  assert.equal(h.state.billing_email_deliveries[0].status, "review");
+  assert.equal(h.calls.filter(c => c.url.includes("resend")).length, 1);
+});
+
+test("free mode retains receipts for a verified historical charge", async () => {
+  const h = harness();
+  h.setMode("free");
+  h.subscription.status = "active";
+  const at = new Date(now).toISOString();
+  h.transactions.push({ id: "txn_" + "9".repeat(26), customer_id: customer,
+    subscription_id: sub, status: "completed", created_at: at, collection_mode: "automatic",
+    currency_code: "USD", origin: "subscription_recurring",
+    details: {totals: {balance: "0", grand_total: "7999"}},
+    payments: [{status: "captured", amount: "7999", captured_at: at}] });
+  assert.equal((await h.run()).accepted, 1);
+  assert.deepEqual(h.state.billing_email_deliveries.map(row => row.kind), ["paid"]);
 });

@@ -1,3 +1,4 @@
+import { useAccessMode } from '../hooks/useAccessMode';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { LoadingSpinner as ActivityIndicator } from '../components/LoadingSpinner';
 import { useScreenState } from '../hooks/useScreenState';
@@ -185,6 +186,7 @@ const TRIP_TYPE_LABELS: Record<string, string> = {
 };
 
 export const HomeScreen = ({ navigation, route }: any) => {
+  const { mode } = useAccessMode();
   const { user } = useAuthStore();
   const themeColors = useThemeColors();
   const [vesselName, setVesselName] = useScreenState<string | null>('vesselName', null);
@@ -206,7 +208,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const [tripsLoading, setTripsLoading] = useScreenState('tripsLoading', true);
   const [calendarMode, setCalendarMode] = useState<'trips' | 'yardPeriod' | 'crewLeave'>('trips');
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
-  const crewInviteRequested = route?.params?.crewInvite === 'ready';
+  const crewInviteRequested = mode === 'paid' && route?.params?.crewInvite === 'ready';
   const crewWelcome = useCrewInviteWelcome(crewInviteRequested);
   const showCrewWelcome = crewInviteRequested && crewWelcome.status !== 'ineligible';
 
@@ -217,7 +219,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const isCaptainLike = isCaptain;
   const { reminder: trialReminder, dismiss: dismissTrialReminder } = useTrialBillingReminder({
     enabled:
-      Platform.OS === 'web' && paddleCheckoutEnabled && !showWelcomeModal && !showCrewWelcome,
+      mode === 'paid' && Platform.OS === 'web' && paddleCheckoutEnabled && !showWelcomeModal && !showCrewWelcome,
     userId: user?.id ?? null,
     vesselId,
     role: user?.role ?? null,
@@ -404,7 +406,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                 </Text>
                 <Text style={[styles.welcomeModalMessage, { color: themeColors.textSecondary }]}>
                   {
-                    'Your vessel is ready. Continue to explore Nautical Ops, or see the vessel plans to activate your subscription and invite your crew.'
+                    mode === 'free' ? 'Your vessel is ready. Share the invite code in Vessel Settings to bring your crew onboard.' : mode === 'unknown' ? 'Your vessel is ready. Continue to Home to get started.' : 'Your vessel is ready. Continue to explore Nautical Ops, or see the vessel plans to activate your subscription and invite your crew.'
                   }
                 </Text>
                 <Button
@@ -413,16 +415,17 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   variant="outline"
                   fullWidth
                 />
-                <Button
-                  title="See Plans"
+                {mode !== 'unknown' && <Button
+                  title={mode === 'free' ? 'View Invite Code' : 'See Plans'}
                   onPress={async () => {
                     await dismissWelcomeModal();
-                    navigation.navigate('VesselPlans');
+                    if (mode === 'free') navigation.navigate('VesselSettings', { section: 'invite-code' });
+                    else navigation.navigate('VesselPlans');
                   }}
                   variant="primary"
                   fullWidth
                   style={{ marginTop: SPACING.sm }}
-                />
+                />}
               </>
             ) : trialReminder ? (
               <>

@@ -3,11 +3,14 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert, Linking, Platform } from 'react-native';
 import { SettingsScreen } from '../../src/screens/SettingsScreen';
 
+let mockRole = 'CREW';
+let mockMode = 'paid';
+jest.mock('../../src/hooks/useAccessMode', () => ({ useAccessMode: () => ({ mode: mockMode }) }));
 let mockTheme = 'day';
 const mockSignOut = jest.fn();
 const mockLogout = jest.fn();
 jest.mock('../../src/store', () => ({
-  useAuthStore: () => ({ user: { name: 'Crew', role: 'CREW' }, logout: mockLogout }),
+  useAuthStore: () => ({ user: { name: 'Crew', role: mockRole }, logout: mockLogout }),
   useThemeStore: (selector: any) => selector({ backgroundTheme: mockTheme }),
   BACKGROUND_THEMES: {
     day: { background: '#fff', surface: '#fff', textPrimary: '#111', textSecondary: '#667' },
@@ -28,6 +31,8 @@ jest.mock('../../src/components', () => ({
 }));
 
 beforeEach(() => {
+  mockRole = 'CREW';
+  mockMode = 'paid';
   jest.clearAllMocks();
   mockSignOut.mockResolvedValue(undefined);
 });
@@ -85,4 +90,12 @@ describe('Settings website availability', () => {
     const ui = render(<SettingsScreen navigation={{ navigate: jest.fn() }} />);
     expect(ui.queryByText('Link website')).toBeNull();
   });
+});
+
+it.each(['unknown', 'free', 'paid'])('shows the captain plans link only with confirmed paid mode (%s)', mode => {
+  mockRole = 'CAPTAIN_MOV';
+  mockMode = mode;
+  const ui = render(<SettingsScreen navigation={{ navigate: jest.fn() }} />);
+  expect(!!ui.queryByText('Vessel Plans')).toBe(mode === 'paid');
+  expect(ui.getByText('Vessel Settings')).toBeTruthy();
 });

@@ -23,10 +23,13 @@ module.exports = async function testFreeMode({ db, read, id, as, session, finger
     INSERT INTO users (id,vessel_id,role) SELECT gen_random_uuid(),'${vessel}','CREW' FROM generate_series(1,5);
     UPDATE vessels SET invite_code='FREECHECK',invite_expiry=now()+interval '1 year' WHERE id='${vessel}';`);
   await db.exec(read('migrations/20261205180000_reversible_vessel_access_policy.sql'));
+  await db.exec(read('migrations/20261205190000_public_presentation_mode.sql'));
+  assert.equal((await as(null, null, 'SELECT get_access_mode() AS mode'))[0].mode, 'paid');
   const originalRows = await snapshot();
   assert.equal((await select(policy(vessel))).mode, 'paid');
   assert.equal(await select(`current_user_can_access_vessel('${vessel}')`), false);
   await switchMode('free');
+  assert.equal((await as(null, null, 'SELECT get_access_mode() AS mode'))[0].mode, 'free');
   for (const role of ['anon', 'authenticated', 'service_role']) {
     await db.exec('SET ROLE ' + role);
     try {

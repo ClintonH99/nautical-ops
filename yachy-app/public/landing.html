@@ -24,6 +24,8 @@
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="stylesheet" href="/landing.css" />
     <script src="/landing.js" defer></script>
+  <link rel="stylesheet" href="/access-mode.css"/>
+    <script src="/access-mode.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -42,7 +44,7 @@
             >
             <nav class="no-nav" aria-label="Main navigation">
               <a class="" href="#no-features">Features</a><a class="" href="#no-how">How it works</a
-              ><a class="" href="#no-pricing">Pricing</a><a class="no-link" href="/login">Log in</a
+              ><a data-paid class="" href="#no-pricing">Pricing</a><a class="no-link" href="/login">Log in</a
               ><a class="no-button no-button-main" href="/login"
                 >Open Web App
                 <svg
@@ -84,12 +86,12 @@
           <noscript
             ><p class="no-small">
               JavaScript is off. You can still explore this page and open the web app. Turn on
-              JavaScript to compare plan prices and feature details.
+              JavaScript for interactive feature details.
             </p></noscript
           >
           <nav class="no-mobile-nav" id="no-mobile-nav" aria-label="Mobile navigation" hidden>
             <a href="#no-features">Features</a><a href="#no-how">How it works</a
-            ><a href="#no-pricing">Pricing</a><a href="#no-home-screen">Add to Home Screen</a
+            ><a data-paid href="#no-pricing">Pricing</a><a href="#no-home-screen">Add to Home Screen</a
             ><a href="#no-ocean">Ocean Giving</a><a href="#no-faq">Support & FAQs</a
             ><a class="no-button no-button-main" href="/login">Log in to Web App</a>
           </nav>
@@ -118,7 +120,7 @@
                     stroke-linejoin="round"
                   >
                     <path d="M5 12h14m-6-6 6 6-6 6" /></svg></a
-                ><a class="no-button" href="#no-pricing">View plans</a>
+                ><a data-paid class="no-button" href="#no-pricing">View plans</a>
               </div>
               <p class="no-availability">
                 <svg
@@ -440,7 +442,7 @@
                 <div>
                   <span class="no-step-number">01 / SET UP</span>
                   <h3>Create your vessel</h3>
-                  <p>Add your vessel's details and choose the plan that fits your crew.</p>
+                  <p>Add your vessel's details<span data-paid> and choose the plan that fits your crew</span>.</p>
                 </div>
                 <div>
                   <span class="no-step-number">02 / CONNECT</span>
@@ -566,7 +568,8 @@
           </section>
         </div>
         <div class="no-wrap">
-          <section class="no-section" id="no-pricing">
+          <p class="no-section-copy" data-free>Nautical Ops is free for your vessel and crew. Create an account to get started.</p>
+          <section data-paid class="no-section" id="no-pricing">
             <div class="no-price-layout">
               <div>
                 <span class="no-eyebrow">Plans that fit your crew</span>
@@ -689,8 +692,8 @@
                 <span class="no-eyebrow">Giving back to the ocean</span>
                 <h2>Better operations.<br />A positive impact.</h2>
                 <p class="no-section-copy">
-                  Our commitment: 5% of every subscription goes back to the ocean. We distinguish
-                  completed donations from projections so you can see the difference.
+                  <span data-paid>Our commitment: 5% of every subscription goes back to the ocean. We distinguish
+                  completed donations from projections so you can see the difference.</span><span data-free>Follow our ocean conservation work here.</span>
                 </p>
               </div>
               <svg
@@ -708,7 +711,7 @@
               </svg>
             </div>
             <div class="no-donation-counters">
-              <div class="no-donation-counter">
+              <div class="no-donation-counter" data-paid>
                 <span
                   class="no-donation-value"
                   id="stat-subscribers"
@@ -764,14 +767,14 @@
                     their own accounts and receive access based on their assigned roles.
                   </p>
                 </details>
-                <details>
+                <details data-paid>
                   <summary class="">Which billing options can I choose?</summary>
                   <p>
                     Choose monthly, 3-month, 6-month or yearly billing, with a plan based on crew
                     size. The pricing selector above lets you compare the base prices.
                   </p>
                 </details>
-                <details>
+                <details data-paid>
                   <summary class="">How are VAT and sales tax calculated?</summary>
                   <p>
                     Your billing address—not the vessel's current location—determines applicable
@@ -821,7 +824,7 @@
             >
             <div class="no-footer-links">
               <a href="#no-ocean">Ocean Giving</a><a href="#no-features">Features</a
-              ><a href="#no-pricing">Pricing</a><a class="" href="/support">Support</a
+              ><a data-paid href="#no-pricing">Pricing</a><a class="" href="/support">Support</a
               ><a class="" href="/privacy-policy">Privacy</a
               ><a class="" href="/terms-and-conditions">Terms</a
               ><a href="/refund-policy">Refunds</a>
