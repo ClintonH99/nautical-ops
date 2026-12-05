@@ -476,8 +476,8 @@ try {
         server_time: new Date().toISOString(),
       });
     }
-    if (path === "/rest/v1/rpc/get_vessel_subscription_entitlement")
-      return json(subscription);
+    if (path === "/rest/v1/rpc/get_vessel_access_policy")
+      return json({ mode: "paid", subscription });
     if (path === "/functions/v1/web-offline-access") {
       const context = JSON.parse(
         run(

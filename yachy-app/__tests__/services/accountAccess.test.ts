@@ -46,6 +46,11 @@ describe('evaluateAccountAccess', () => {
     expect(mockGetVesselSubscriptionAccess).not.toHaveBeenCalled();
   });
 
+  it.each([captain, crew])('allows a registered user in Free Mode', async (user) => {
+    mockGetVesselSubscriptionAccess.mockResolvedValue({ state: 'free', subscription: null });
+    await expect(evaluateAccountAccess(user)).resolves.toEqual({ state: 'allowed' });
+  });
+
   it('allows normal access throughout the grace period', async () => {
     mockGetVesselSubscriptionAccess.mockResolvedValue({
       state: 'grace_period',

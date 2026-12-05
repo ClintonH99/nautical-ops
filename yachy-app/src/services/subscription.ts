@@ -20,6 +20,7 @@ export interface VesselSubscription {
 }
 
 export type SubscriptionAccessState =
+  | 'free'
   | 'never_subscribed'
   | 'entitled'
   | 'grace_period'
@@ -130,7 +131,7 @@ export async function getVesselSubscriptionAccess(
   vesselId: string
 ): Promise<VesselSubscriptionAccess> {
   try {
-    const { data, error } = await supabase.rpc('get_vessel_subscription_entitlement', {
+    const { data, error } = await supabase.rpc('get_vessel_access_policy', {
       p_vessel_id: vesselId,
     });
 
@@ -138,8 +139,11 @@ export async function getVesselSubscriptionAccess(
       if (__DEV__) console.warn('getVesselSubscriptionAccess error:', error);
       return { state: 'unavailable', subscription: null };
     }
-    const safeRow = Array.isArray(data) ? data[0] : data;
-    return resolveSubscriptionAccess(safeRow ?? null);
+    if (data?.mode === 'free') return { state: 'free', subscription: null };
+    if (data?.mode !== 'paid' || !('subscription' in data)) {
+      return { state: 'unavailable', subscription: null };
+    }
+    return resolveSubscriptionAccess(data.subscription);
   } catch (err) {
     if (__DEV__) console.warn('getVesselSubscriptionAccess:', err);
     return { state: 'unavailable', subscription: null };

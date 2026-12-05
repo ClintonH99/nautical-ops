@@ -69,6 +69,7 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
     refetch: refetchSubscription,
   } = useSubscriptionStatus(user?.vesselId ?? null);
   const hasActiveSubscription = _hasActiveSubscription;
+  const canInviteCrew = subscriptionAccessState === 'free' || hasActiveSubscription;
 
   const isCaptain = user?.role === 'CAPTAIN_MOV';
 
@@ -554,13 +555,13 @@ export const VesselSettingsScreen = ({ navigation, route }: any) => {
               inviteOffset.current = event.nativeEvent.layout.y;
               scrollToInvite();
             }}
-            style={[styles.section, !hasActiveSubscription && { opacity: 0.6 }]}
+            style={[styles.section, !canInviteCrew && { opacity: 0.6 }]}
           >
             <Text style={[styles.sectionTitle, { color: themeColors.textSecondary }]}>
               Invite Code
             </Text>
 
-            {hasActiveSubscription && !crewLimitReached ? (
+            {canInviteCrew && !crewLimitReached ? (
               <>
                 <View
                   style={[

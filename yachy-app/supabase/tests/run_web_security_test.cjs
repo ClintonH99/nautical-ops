@@ -147,6 +147,9 @@ const equal = (a,b) => { assert.deepEqual(a,b); checks++; };
     }
     equal((await register(4000,'third-distinct-browser'))[0].result.allowed,false);
     equal((await register(1000,stableDevices[0].device_fingerprint))[0].result.reason,'session_revoked');
+    await require('./free_mode_cases.cjs')({
+      db, read, id, as, session: latestSessions[0], fingerprint: stableDevices[0].device_fingerprint
+    });
     // Deleting an account must not fail when FK cascades remove its devices.
     await db.exec(`DELETE FROM auth.users WHERE id='${id(10)}'`);
     equal((await db.query(`SELECT count(*)::int AS n FROM user_devices WHERE user_id='${id(10)}'`)).rows[0].n,0);
