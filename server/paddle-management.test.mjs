@@ -447,3 +447,29 @@ test("keep subscription never retries ambiguous writes or trusts changed dates, 
     assert.equal(h.calls.filter((c) => c.name).length, 1);
   }
 });
+
+test("rehearse a renewal and a trial conversion against an independently confirmed cancellation", async () => {
+  for (const status of ["active", "trialing"]) {
+    const settings = { environment: "live", env: {
+      PADDLE_LIVE_BILLING_ENABLED: "true", PADDLE_CHECKOUT_ENABLED: "true",
+    }, subscription: { status, next_billed_at: end } };
+    const h = harness(settings);
+    const response = await h.run("cancel_renewal", { confirm: true, periodEnd: end });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).state, "pending_confirmation");
+    assert.equal(h.calls.filter(c => c.method === "POST").length, 1);
+
+    // The operator sees two possible provider readbacks. A successful request
+    // alone must never be recorded as proof that the next bill was stopped.
+    for (const confirmed of [false, true]) {
+      const readback = harness({ ...settings, subscription: {
+        status, next_billed_at: confirmed ? null : end,
+        scheduled_change: confirmed ? { action: "cancel", effective_at: end } : null,
+      } });
+      const checked = await readback.run("status");
+      assert.equal(checked.status, 200);
+      assert.equal((await checked.json()).cancellationScheduled, confirmed);
+      assert.ok(readback.calls.filter(c => c.url).every(c => c.method === "GET"));
+    }
+  }
+});

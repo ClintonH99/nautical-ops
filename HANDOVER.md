@@ -1,5 +1,28 @@
 # Nautical Ops — Handover
 
+## How to enable Vessel Plans
+
+The December 6 rehearsal covers the reversible web release. Check the actual deployed version and current settings at handover. There are two separate controls: the database mode determines vessel access and where plans appear; the server checkout switch determines whether customer billing requests can start. Existing subscriptions and payments follow their own schedules at the provider.
+
+1. **Decide who will pay and when.** Confirm pricing, taxes, trial terms, discounts and how captains will be notified. Identify vessels created during Free Mode, crews above their old plan limit, expired trials and formerly canceled subscriptions. Decide how those vessels will transition before restoring paid restrictions. A captain who canceled must explicitly opt in to a new purchase. Never bulk-resume subscriptions, remove scheduled cancellations or attach saved cards as part of enabling plans.
+2. **Verify the release with checkout still frozen.** Confirm migrations `20261205180000_reversible_vessel_access_policy.sql` and `20261205190000_public_presentation_mode.sql` and the matching web app/functions are deployed together. Record the existing mode, checkout flags and deployment IDs. Verify the live catalogue, approved checkout URL, price preview, webhook delivery, email worker and accessible recovery checkpoint. Prepare the web build with the reviewed public Paddle environment, checkout, live-billing, management and client-token settings. Keep the **server** checkout switch off until access and existing accounts are checked.
+3. **Restore Paid Mode.** On the intended database, use the database owner connection. Preview the current mode first. For the Free → Paid transition the update below should return exactly one row containing `paid`. If it returns zero rows or an unexpected result, roll back and investigate before committing.
+
+   ```sql
+   SELECT public.get_access_mode();
+   BEGIN;
+   UPDATE nautical_access.settings
+      SET mode = 'paid'
+    WHERE singleton AND mode = 'free'
+   RETURNING mode;
+   ```
+
+   After reviewing the result in the same session, execute `COMMIT;` and read `SELECT public.get_access_mode();` again. To reverse access, use the same procedure with the source and destination modes exchanged. This setting only changes access policy.
+4. **Verify access, then open checkout.** Check a captain with an eligible plan, a crew member, a trial and a former subscriber. Check Vessel Plans, crew limits and the expected status of vessels with no plan. Verify two registered devices can use the same account, a third is refused and offline access requires an online check by day seven. After owner sign-off, activate the prepared public web configuration and set the server's `PADDLE_CHECKOUT_ENABLED=true`. The server also expects `PADDLE_ENV=live` and `PADDLE_LIVE_BILLING_ENABLED=true`; confirm the existing webhook and management settings separately. Verify that a consenting captain sees the correct price and trial terms. Any real purchase needs separate authorization.
+5. **Check the outcome and reversal path.** Confirm no previous subscription resumed just because plans returned. Monitor the first authorized purchase through Paddle, the verified subscription event, the app’s access decision and the receipt. If anything differs, freeze new checkout again, restore Free access if needed, and reconcile any already-submitted transaction. Preserve unsynced records on devices.
+
+For the opposite transition, account-by-account billing checks, and rollback limits, use the [billing switch rehearsal and cutover checklist](docs/billing-switch-rehearsal.md).
+
 ## 3 November 2026 — live Paddle test outcome
 
 Release branch: `release/subscription-controls-20261103`. Application changes

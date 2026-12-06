@@ -103,3 +103,25 @@ test('future activated database errors stay retryable and never reveal internals
   const h = harness(enabled, true); const result = await h.handler(request(subscription));
   assert.equal(result.status, 503); assert.doesNotMatch(await result.text(), /private internal/);
 });
+
+test('checkout freeze preserves signed renewal cancellation and final subscription events', async () => {
+  const h = harness({ ...enabled, PADDLE_CHECKOUT_ENABLED: 'false' });
+  for (const eventType of ['subscription.updated', 'subscription.canceled']) {
+    const payload = structuredClone(subscription);
+    payload.event_type = eventType;
+    const scheduled = eventType === 'subscription.updated';
+    payload.event_id = id('evt', scheduled ? 2 : 3);
+    payload.data.status = scheduled ? 'active' : 'canceled';
+    payload.data.scheduled_change = scheduled
+      ? { action: 'cancel', effective_at: payload.data.current_billing_period.ends_at }
+      : null;
+    if (!scheduled) payload.data.current_billing_period = null;
+    assert.equal((await h.handler(request(payload))).status, 200);
+    const last = h.calls.rpc.at(-1);
+    assert.equal(last.name, 'apply_paddle_subscription_event');
+    assert.equal(last.args.p_event.status, payload.data.status);
+    assert.equal(last.args.p_event.cancel_at, payload.data.scheduled_change?.effective_at ?? null);
+  }
+  assert.equal(h.calls.rpc.length, 2);
+  assert.equal(h.calls.fetches, 0);
+});

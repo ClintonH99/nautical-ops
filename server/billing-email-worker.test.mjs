@@ -249,16 +249,25 @@ test("free mode holds a queued trial email and does not send a new trial prompt"
   assert.equal(h.calls.filter(c => c.url.includes("resend")).length, 1);
 });
 
-test("free mode retains receipts for a verified historical charge", async () => {
+test("payment submitted before Free Mode produces a single receipt only after verified capture", async () => {
   const h = harness();
-  h.setMode("free");
   h.subscription.status = "active";
   const at = new Date(now).toISOString();
-  h.transactions.push({ id: "txn_" + "9".repeat(26), customer_id: customer,
-    subscription_id: sub, status: "completed", created_at: at, collection_mode: "automatic",
+  const transaction = {
+    id: "txn_" + "9".repeat(26), customer_id: customer, subscription_id: sub,
+    status: "ready", created_at: at, collection_mode: "automatic",
     currency_code: "USD", origin: "subscription_recurring",
-    details: {totals: {balance: "0", grand_total: "7999"}},
-    payments: [{status: "captured", amount: "7999", captured_at: at}] });
+    details: { totals: { balance: "7999", grand_total: "7999" } }, payments: [],
+  };
+  h.transactions.push(transaction);
+  h.setMode("free");
+  assert.equal((await h.run()).accepted, 0);
+  transaction.status = "paid";
+  assert.equal((await h.run()).accepted, 0);
+  transaction.status = "completed";
+  transaction.details.totals.balance = "0";
+  transaction.payments.push({ status: "captured", amount: "7999", captured_at: at });
   assert.equal((await h.run()).accepted, 1);
+  assert.equal((await h.run()).accepted, 0);
   assert.deepEqual(h.state.billing_email_deliveries.map(row => row.kind), ["paid"]);
 });
