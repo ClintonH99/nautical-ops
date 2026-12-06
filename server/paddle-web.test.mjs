@@ -91,6 +91,7 @@ function checkoutPage(
   options = {},
 ) {
   const dom = new JSDOM(html);
+  dom.window.document.documentElement.dataset.accessMode = "paid";
   const nodes = new Proxy(
     {},
     { get: (_, id) => dom.window.document.getElementById(id) },
@@ -134,6 +135,8 @@ function checkoutPage(
     URLSearchParams,
     window: win,
     document: {
+      documentElement: dom.window.document.documentElement,
+      addEventListener: dom.window.document.addEventListener.bind(dom.window.document),
       getElementById: (id) => nodes[id],
       createElement: (name) => dom.window.document.createElement(name),
       head: { appendChild: (s) => scripts.push(s) },
@@ -141,6 +144,14 @@ function checkoutPage(
   });
   return { nodes, scripts, calls, timers, document: dom.window.document };
 }
+test("a late provider script cannot initialize a Free checkout", () => {
+  const page = checkoutPage({ enabled: true, environment: "sandbox", token: "test_local" });
+  assert.equal(page.scripts.length, 1);
+  page.document.documentElement.dataset.accessMode = "free";
+  page.scripts[0].onload();
+  assert.deepEqual(page.calls, []);
+});
+
 test("unconfigured and malformed checkouts do not load Paddle", () => {
   for (const [config, transaction] of [
     [undefined],

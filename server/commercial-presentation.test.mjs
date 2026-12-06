@@ -31,6 +31,7 @@ test("public homepage hides commercial options until a paid response is confirme
         ok: mode !== "unknown",
         json: async () => ({ mode }),
       });
+      window.AbortController = AbortController;
       await window.eval(script);
       assert.equal(display("#no-pricing") === "none", mode !== "paid");
       assert.equal(
@@ -44,34 +45,61 @@ test("public homepage hides commercial options until a paid response is confirme
   }
 });
 
-test("legacy public pages redirect in free mode and only load checkout scripts in paid mode", async () => {
+function publicPage(page, fetchMode) {
+  const loaded = [], redirects = [], intervals = [];
+  const document = Object.assign(new EventTarget(), {
+    body: { dataset: { commercialPage: page } },
+    documentElement: { dataset: {} },
+    createElement: () => ({}),
+    head: { appendChild: (el) => loaded.push(el.src) },
+  });
+  const window = new EventTarget();
+  const run = () => runInNewContext(script, {
+    document, window, Event, AbortController, setTimeout, clearTimeout,
+    setInterval: (fn, delay) => intervals.push({ fn, delay }),
+    fetch: fetchMode, location: { replace: url => redirects.push(url) },
+  });
+  return { run, loaded, redirects, intervals, window, document };
+}
+
+test("public pages follow mode changes, load checkout once and leave even if closing fails", async () => {
   for (const page of ["checkout", "pricing"]) {
     const html = asset(page + ".html");
     assert.ok(html.includes(`data-commercial-page="${page}"`));
     assert.doesNotMatch(html, /<script src="\/paddle-checkout/);
-    for (const mode of ["unknown", "free", "paid"]) {
-      const loaded = [],
-        redirects = [];
-      const document = {
-        body: { dataset: { commercialPage: page } },
-        documentElement: { dataset: {} },
-        createElement: () => ({}),
-        head: { appendChild: (el) => loaded.push(el.src) },
-      };
-      await runInNewContext(script, {
-        document,
-        fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
-        location: { replace: (url) => redirects.push(url) },
-      });
-      assert.deepEqual(redirects, mode === "free" ? ["/app"] : []);
-      assert.deepEqual(
-        loaded,
-        page === "checkout" && mode === "paid"
-          ? ["/paddle-checkout-config.js", "/paddle-checkout.js"]
-          : [],
-      );
+    let mode = "unknown";
+    const ui = publicPage(page, async () => ({ ok: true, json: async () => ({ mode }) }));
+    let closes = 0;
+    ui.window.Paddle = { Checkout: { close() { closes++; throw Error("frame unavailable"); } } };
+    await ui.run();
+    assert.deepEqual(ui.loaded, []);
+    for (mode of ["paid", "paid", "unknown", "paid", "free", "paid"]) {
+      ui.intervals[0].fn();
+      await new Promise(resolve => setImmediate(resolve));
+      if (mode === "unknown") assert.equal(ui.document.documentElement.dataset.accessMode, "unknown");
     }
+    assert.deepEqual(ui.redirects, ["/app"]);
+    assert.equal(closes, page === "checkout" ? 1 : 0);
+    assert.deepEqual(ui.loaded, page === "checkout" ? ["/paddle-checkout-config.js", "/paddle-checkout.js"] : []);
   }
+});
+
+test("a delayed Paid response from before disconnection cannot reopen Free checkout", async () => {
+  let finishPaid;
+  let reads = 0;
+  const ui = publicPage("checkout", async () => {
+    if (++reads === 1) await new Promise(resolve => { finishPaid = resolve; });
+    else return { ok: true, json: async () => ({ mode: "free" }) };
+    return { ok: true, json: async () => ({ mode: "paid" }) };
+  });
+  const oldRead = ui.run();
+  ui.window.dispatchEvent(new Event("offline"));
+  ui.window.dispatchEvent(new Event("online"));
+  await new Promise(resolve => setImmediate(resolve));
+  finishPaid();
+  await oldRead;
+  assert.deepEqual(ui.redirects, ["/app"]);
+  assert.deepEqual(ui.loaded, []);
 });
 
 test("public mode endpoint returns only the commercial setting and fails closed", async (t) => {

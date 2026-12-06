@@ -12,3 +12,11 @@ December 6, 2026. Tested locally against Phase 4 commit `b473fe2` with a disposa
 | Already-open public pricing page | The Paid pricing page stayed visible after the switch until reload. The public pages read the mode on load. An existing checkout session or recurring charge was outside this rehearsal. |
 
 The device and signed-permit round trip runs inside `yachy-app/supabase/tests/run_web_security_test.cjs`. The open Settings screen check is in `yachy-app/__tests__/components/settingsWebsite.test.tsx`. Time-boundary checks use a simulated device clock. No live services or payment credentials were used.
+
+## Follow-up on open pricing and checkout pages
+
+The original checkout at `8462988` stayed open in Chrome after switching to Free Mode and refocusing the tab. The updated pricing and checkout pages check the mode every ten seconds while visible, on focus, and on return from a suspended page. In the local Chrome rehearsal both pages returned to the app on the next Free Mode check. Reopening pricing after restoring Paid Mode worked.
+
+The checkout rehearsal covered an open form, a simulated payment already submitted, and a simulated completed payment. Each issued a checkout close request and navigated to the app. Closing the form affects the browser. The outcome of a submitted payment must be reconciled from Paddle’s transaction record. Tabs running the older code need a reload to receive these checks.
+
+Run `server/check-public-mode-switch.mjs` with Node, the repository’s Puppeteer dependency and `CHROME_EXECUTABLE` set to the local Chrome binary. The rehearsal intercepts every browser request and simulates the provider.

@@ -1,4 +1,9 @@
 (() => {
+  const isPaid = () => document.documentElement.dataset.accessMode === 'paid';
+  const whenPaid = (action) => {
+    if (isPaid()) action();
+    else document.addEventListener('nautical-paid', action, { once: true });
+  };
   const status = document.getElementById('status');
   const config = window.NAUTICAL_PADDLE;
   const params = new URLSearchParams(window.location.search);
@@ -31,7 +36,7 @@
     node('promo-code').disabled = !checkoutReady;
   };
   const changePromo = (code) => {
-    if (!checkoutReady || promoPending || checkoutStopped || paymentMethodIntent) return;
+    if (!isPaid() || !checkoutReady || promoPending || checkoutStopped || paymentMethodIntent) return;
     if (code !== null && (!code.trim() || code.length > 100)) {
       promoMessage('Enter a promo code first.', 'error');
       return;
@@ -294,7 +299,7 @@
   script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
   script.onerror = () =>
     fail('We could not load secure checkout. Check your connection and try again.');
-  script.onload = () => {
+  script.onload = () => whenPaid(() => {
     try {
       if (config.environment === 'sandbox') window.Paddle.Environment.set('sandbox');
       // Old _ptxn links auto-open. New links use one explicit open so the chosen
@@ -318,7 +323,7 @@
           },
         },
         eventCallback(event) {
-          if (checkoutCompleted) return;
+          if (document.documentElement.dataset.accessMode === 'free' || checkoutCompleted) return;
           if (event.data?.transaction_id && event.data.transaction_id !== transaction) return;
           if (event.name === 'checkout.completed') {
             // Ignore incomplete/unbound success messages. This confirmation is
@@ -449,6 +454,6 @@
         'Checkout could not start. Please return to Vessel Plans and contact support if this continues.'
       );
     }
-  };
-  document.head.appendChild(script);
+  });
+  whenPaid(() => document.head.appendChild(script));
 })();
