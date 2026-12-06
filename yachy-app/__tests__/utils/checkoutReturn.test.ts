@@ -8,6 +8,7 @@ let callback: (event: any) => void;
 beforeEach(() => {
   jest.useFakeTimers();
   document.documentElement.innerHTML = html;
+  document.documentElement.dataset.accessMode = 'paid';
   window.history.replaceState({}, '', `/checkout?transaction=${transaction}`);
   (window as any).NAUTICAL_PADDLE = {
     enabled: true,
