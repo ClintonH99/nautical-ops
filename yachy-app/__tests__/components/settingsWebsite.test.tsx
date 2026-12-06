@@ -1,11 +1,11 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert, Linking, Platform } from 'react-native';
+import { AccessModeProvider } from '../../src/hooks/useAccessMode';
 import { SettingsScreen } from '../../src/screens/SettingsScreen';
 
 let mockRole = 'CREW';
-let mockMode = 'paid';
-jest.mock('../../src/hooks/useAccessMode', () => ({ useAccessMode: () => ({ mode: mockMode }) }));
+const mockRpc = jest.fn();
 let mockTheme = 'day';
 const mockSignOut = jest.fn();
 const mockLogout = jest.fn();
@@ -19,7 +19,7 @@ jest.mock('../../src/store', () => ({
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }));
-jest.mock('../../src/services/supabase', () => ({ supabase: {} }));
+jest.mock('../../src/services/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
 jest.mock('../../src/services/auth', () => ({
   __esModule: true,
   default: { signOut: () => mockSignOut() },
@@ -32,7 +32,6 @@ jest.mock('../../src/components', () => ({
 
 beforeEach(() => {
   mockRole = 'CREW';
-  mockMode = 'paid';
   jest.clearAllMocks();
   mockSignOut.mockResolvedValue(undefined);
 });
@@ -92,10 +91,26 @@ describe('Settings website availability', () => {
   });
 });
 
-it.each(['unknown', 'free', 'paid'])('shows the captain plans link only with confirmed paid mode (%s)', mode => {
+it('updates the open captain Settings screen through Paid, Free and back to Paid', async () => {
+  jest.useFakeTimers();
   mockRole = 'CAPTAIN_MOV';
-  mockMode = mode;
-  const ui = render(<SettingsScreen navigation={{ navigate: jest.fn() }} />);
-  expect(!!ui.queryByText('Vessel Plans')).toBe(mode === 'paid');
-  expect(ui.getByText('Vessel Settings')).toBeTruthy();
+  let mode: string | null = 'paid';
+  mockRpc.mockImplementation(async () => ({ data: mode, error: null }));
+  const ui = render(
+    <AccessModeProvider>
+      <SettingsScreen navigation={{ navigate: jest.fn() }} />
+    </AccessModeProvider>
+  );
+  try {
+    await act(async () => {});
+    expect(ui.getByText('Vessel Plans')).toBeTruthy();
+    for (mode of ['free', 'paid', null, 'paid']) {
+      await act(async () => { jest.advanceTimersByTime(60_000); });
+      expect(Boolean(ui.queryByText('Vessel Plans'))).toBe(mode === 'paid');
+      expect(ui.getByText('Vessel Settings')).toBeTruthy();
+    }
+  } finally {
+    ui.unmount();
+    jest.useRealTimers();
+  }
 });
