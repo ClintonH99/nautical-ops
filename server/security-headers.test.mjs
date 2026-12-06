@@ -109,7 +109,7 @@ test("public pages have no inline executable code or event handlers under the en
     for (const script of dom.window.document.querySelectorAll("script")) {
       assert.match(
         script.getAttribute("src") || "",
-        /^\/(?:landing|pricing)\.js$/,
+        /^\/(?:landing|pricing|access-mode)\.js$/,
       );
       assert.equal(script.textContent.trim(), "");
     }
